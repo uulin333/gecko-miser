@@ -362,24 +362,28 @@
         || (!p.momentumGate ? `momentum ${p.parts.momentum}/20 — depth cannot buy a falling tape`
         : p.verdict === 'borderline' ? `${Math.abs(p.score - report.threshold).toFixed(1)} points from the line — this is where paid facts get priced`
         : '');
+      // data-label repeats the column header on each cell: on narrow
+      // screens CSS re-lays this same row out as a card, so nothing —
+      // verdict and refusal reason included — hides behind a sideways
+      // scroll. Desktop keeps the full table.
       return `<tr>
-        <td>
+        <td class="cell-pool" data-label="Pool">
           <a class="sym" href="https://www.geckoterminal.com/solana/pools/${encodeURIComponent(p.poolAddress)}" rel="noopener">${esc(p.symbol)}</a>
           ${held.has(p.tokenAddress) ? ' <span class="verdict v-entry">held</span>' : ''}
           <span class="sub">${esc(p.name)} · ${esc(p.dex)} · ${esc(ageLabel(p.ageHours))}</span>
         </td>
-        <td class="score-cell"><span class="score-num">${p.score}</span>
+        <td class="score-cell" data-label="Score"><span class="score-num">${p.score}</span>
           <div class="score-bar" aria-hidden="true">${segs}</div>
-          <span class="sub">depth·breadth·momentum·turnover·structure</span></td>
-        <td class="mono">${fmtUsd(p.liquidityUsd)}</td>
-        <td class="mono">${fmtUsd(p.volume.h24)}<span class="sub">${p.turnover24h == null ? '—' : p.turnover24h.toFixed(2) + 'x depth'}</span></td>
-        <td class="mono">${fmtInt(p.trades24h.uniqueTraders)}<span class="sub">${fmtInt(p.trades24h.buys)} buys / ${fmtInt(p.trades24h.sells)} sells</span></td>
-        <td class="mono">
+          <span class="sub">depth · breadth · momentum · turnover · structure</span></td>
+        <td class="mono" data-label="Liquidity">${fmtUsd(p.liquidityUsd)}</td>
+        <td class="mono" data-label="24h vol / depth">${fmtUsd(p.volume.h24)}<span class="sub">${p.turnover24h == null ? '—' : p.turnover24h.toFixed(2) + 'x depth'}</span></td>
+        <td class="mono" data-label="Traders">${fmtInt(p.trades24h.uniqueTraders)}<span class="sub">${fmtInt(p.trades24h.buys)} buys / ${fmtInt(p.trades24h.sells)} sells</span></td>
+        <td class="mono" data-label="1h · 6h · 24h">
           <span class="${signClass(p.change.h1)}">${fmtPct(p.change.h1)}</span> ·
           <span class="${signClass(p.change.h6)}">${fmtPct(p.change.h6)}</span> ·
           <span class="${signClass(p.change.h24)}">${fmtPct(p.change.h24)}</span>
         </td>
-        <td><span class="verdict ${verdictClass[p.verdict] || 'v-weak'}">${esc(p.verdict)}</span>
+        <td class="cell-verdict" data-label="Verdict"><span class="verdict ${verdictClass[p.verdict] || 'v-weak'}">${esc(p.verdict)}</span>
           ${why ? `<span class="why">${esc(why)}</span>` : ''}</td>
       </tr>`;
     }).join('');
@@ -438,7 +442,9 @@
   });
   $('btn-copy-mcp').addEventListener('click', async (e) => {
     try {
-      await navigator.clipboard.writeText($('mcp-config').innerText);
+      // textContent, not innerText: the block wraps on narrow screens,
+      // and the copied config must stay byte-for-byte the authored JSON.
+      await navigator.clipboard.writeText($('mcp-config').textContent);
       e.target.textContent = 'Copied';
       setTimeout(() => { e.target.textContent = 'Copy config'; }, 1600);
     } catch { e.target.textContent = 'Select it manually'; }

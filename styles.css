@@ -120,6 +120,13 @@ main { max-width: 1240px; margin: 0 auto; padding: 0 clamp(1rem, 4vw, 2.5rem) 3r
   padding: .8rem .2rem; border-bottom: 1px solid var(--line);
   font-family: var(--mono); font-size: .82rem; color: var(--ink-soft);
 }
+/* Each fact is its own inline-flex item with a real gap, so a label, its
+   value and its unit can never run together ("SOL $57.35 -5.9% 24h",
+   never "SOL$57.35-5.9%24h") however the line wraps. */
+.regime > span {
+  display: inline-flex; flex-wrap: wrap; align-items: baseline;
+  column-gap: .45em; row-gap: .1rem; min-width: 0; overflow-wrap: anywhere;
+}
 .regime b { color: var(--ink); font-weight: 700; }
 .regime .stance { font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
 .stance-risk-off { color: var(--red); } .stance-risk-on { color: var(--gecko-deep); }
@@ -227,7 +234,8 @@ table.universe { width: 100%; border-collapse: collapse; font-size: .9rem; min-w
 .universe tr:last-child td { border-bottom: 0; }
 .universe .sym { font-family: var(--serif); font-weight: 700; font-size: 1.05rem; }
 .universe .sub { display: block; font-size: .74rem; color: var(--faint); font-family: var(--mono); }
-.score-cell { min-width: 128px; }
+.score-cell { min-width: 140px; }
+.score-cell .sub { margin-top: .3rem; line-height: 1.45; overflow-wrap: anywhere; }
 .score-num { font-family: var(--mono); font-weight: 800; font-size: 1.02rem; }
 .score-bar { display: flex; height: 7px; border-radius: 99px; overflow: hidden; background: #e9e2cf; margin-top: .3rem; }
 .score-bar i { display: block; height: 100%; }
@@ -257,7 +265,15 @@ table.universe { width: 100%; border-collapse: collapse; font-size: .9rem; min-w
 }
 .mcp h3 { font-size: 1.25rem; }
 .mcp p { color: #c9d2bd; font-size: .92rem; margin: .35rem 0 0; }
-.mcp pre { margin: 0; background: #12170f; border: 1px solid #39452f; border-radius: 10px; padding: .9rem 1rem; overflow-x: auto; color: #cfe3c0; }
+.mcp > * { min-width: 0; }
+/* Wrap, don't clip: the URL line is longer than a phone, and a config
+   you cannot read is a config you will not paste. Copying uses the
+   authored text, so wrapping never changes the JSON. */
+.mcp pre {
+  margin: 0; background: #12170f; border: 1px solid #39452f; border-radius: 10px;
+  padding: .9rem 1rem; color: #cfe3c0; max-width: 100%;
+  white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55;
+}
 .mcp .btn { background: var(--paper); }
 
 /* --------------------------------------------------------------- footer */
@@ -295,9 +311,79 @@ dialog input, dialog select {
   .mcp { grid-template-columns: 1fr; }
   .brand-tag { display: none; }
 }
+/* The universe table needs ~760px. Below that, each row becomes a card
+   built from the same cells (headers repeat via data-label), so the
+   score, every metric, the verdict and the refusal reason are all
+   readable with no sideways scrolling. Desktop keeps the full table. */
+@media (max-width: 880px) {
+  .table-wrap { overflow: visible; margin: 0; padding: 0; position: relative; }
+  table.universe { display: block; min-width: 0; }
+  .universe thead {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip-path: inset(50%); white-space: nowrap;
+  }
+  .universe tbody { display: grid; gap: .85rem; }
+  .universe tr {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .75rem 1rem; border: 1px solid var(--line); border-radius: 12px;
+    background: var(--paper); padding: .95rem 1rem;
+  }
+  .universe td { display: block; border-bottom: 0; padding: 0; min-width: 0; overflow-wrap: anywhere; }
+  .universe td::before {
+    content: attr(data-label); display: block; margin-bottom: .2rem;
+    font-family: var(--mono); font-size: .64rem; letter-spacing: .11em;
+    text-transform: uppercase; color: var(--faint);
+  }
+  .universe td.cell-pool::before { display: none; }
+  .universe td.cell-pool,
+  .universe td.score-cell,
+  .universe td.cell-verdict { grid-column: 1 / -1; }
+  .universe td.cell-pool { border-bottom: 1px solid var(--line); padding-bottom: .65rem; }
+  .universe td.cell-verdict { border-top: 1px dotted var(--line); padding-top: .7rem; }
+  .universe .sym { font-size: 1.22rem; }
+  .universe .sub { line-height: 1.45; margin-top: .15rem; }
+  .universe .score-cell { min-width: 0; }
+  .universe .score-bar { height: 9px; margin-top: .4rem; }
+  .universe .why { max-width: none; font-size: .84rem; margin-top: .4rem; }
+}
 @media (max-width: 620px) {
-  .topbar { align-items: flex-start; flex-direction: column; gap: .55rem; }
-  .topbar-right { justify-content: flex-start; }
+  /* Slim sticky header: brand + mode + status share one line, the four
+     controls share the next as equal, always-visible buttons. Roughly
+     90px instead of a quarter of the phone screen. display:contents
+     lets the pill, status and controls join the topbar's own flow. */
+  .topbar {
+    flex-direction: row; flex-wrap: wrap; align-items: center;
+    gap: .35rem .6rem; padding: .45rem .8rem .55rem;
+  }
+  .topbar-right { display: contents; }
+  .brand { gap: .35rem; }
+  .brand-mark { font-size: 1.1rem; }
+  .brand-name { font-size: 1.08rem; }
+  .pill { font-size: .66rem; padding: .2rem .55rem; }
+  .cycle-status {
+    flex: 1 1 7rem; min-width: 0; font-size: .7rem; line-height: 1.3;
+    text-align: right; overflow-wrap: anywhere;
+  }
+  .controls {
+    order: 4; width: 100%; display: grid; gap: .35rem;
+    grid-template-columns: 1.45fr 1fr 1fr 1fr;
+  }
+  .topbar .btn {
+    padding: .4rem .3rem; font-size: .78rem; line-height: 1.18;
+    min-height: 40px; border-radius: 12px;
+  }
+  /* Regime facts become separate ledger slips instead of one tight line. */
+  .regime { gap: .5rem; padding: .8rem 0; font-size: .8rem; }
+  .regime > span {
+    flex: 1 1 44%; background: var(--paper-2); border: 1px solid var(--line);
+    border-radius: 10px; padding: .55rem .7rem; line-height: 1.45;
+  }
+  .regime > span:first-child, .regime > span:last-child { flex-basis: 100%; }
+  .card-head { flex-direction: column; gap: .2rem; }
+  .card-sub { text-align: left; }
+  .mcp { padding: 1.1rem; gap: .9rem; }
+  .mcp pre { font-size: .78rem; padding: .8rem .85rem; }
+  .mcp .btn { justify-self: start; }
   .stat-strip { grid-template-columns: 1fr 1fr; }
   .math { grid-template-columns: 1fr 1fr; }
   .how-grid { grid-template-columns: 1fr; }
