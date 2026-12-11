@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gecko Miser — the Solana agent that counts every half-cent</title>
+<meta name="description" content="An autonomous Solana market agent with a hard data budget. Free CoinGecko data first; paid x402 facts only when the expected value beats the quote. Every decision explained, graded, and kept in a public ledger. Paper portfolio, dry-run payments.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='88'%3E%F0%9F%A6%8E%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="#top" aria-label="Gecko Miser home">
+    <span class="brand-mark" aria-hidden="true">🦎</span>
+    <span class="brand-name">Gecko&nbsp;Miser</span>
+    <span class="brand-tag">est. on free data</span>
+  </a>
+  <div class="topbar-right">
+    <span id="mode-pill" class="pill pill-live" title="Where the numbers on this page come from">● LIVE</span>
+    <span id="cycle-status" class="cycle-status" role="status">waking the agent…</span>
+    <div class="controls" role="group" aria-label="Agent controls">
+      <button id="btn-run" type="button" class="btn btn-primary">Run cycle now</button>
+      <button id="btn-pause" type="button" class="btn" aria-pressed="false">Pause</button>
+      <button id="btn-mode" type="button" class="btn">Replay</button>
+      <button id="btn-key" type="button" class="btn btn-quiet">API key</button>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+
+  <section class="hero">
+    <p class="kicker">Superteam Long Tail · AI Agents with CoinGecko Data · Solana</p>
+    <h1>Most agents burn API calls.<br><em>This one has a budget.</em></h1>
+    <p class="lede">
+      Gecko Miser runs a small Solana book on <strong>ten cents of data a day</strong>.
+      Free CoinGecko and GeckoTerminal data first. When a pool sits exactly on the
+      decision line, it asks CoinGecko's x402 route for a live quote, prices its own
+      doubt, and only approves the half-cent fact if the expected value beats the cost.
+      Then it writes down why — and grades itself next cycle, in public, wrong calls included.
+    </p>
+    <p class="honesty">
+      <strong>Honest by construction:</strong> the portfolio is paper, the x402 payment is
+      dry-run (the HTTP&nbsp;402 quote is real; no wallet ever signs), and every number below
+      can be re-derived from the API responses. Not financial advice.
+    </p>
+    <div id="stat-strip" class="stat-strip" aria-label="Agent scoreboard"></div>
+    <div id="notice" class="notice" hidden></div>
+  </section>
+
+  <section id="regime" class="regime" aria-label="Market regime"></section>
+
+  <div class="grid">
+    <div class="col-main">
+      <section class="card card-decision" aria-labelledby="decision-h">
+        <div class="card-head">
+          <h2 id="decision-h">The last half-cent decision</h2>
+          <span class="card-sub">value of information, priced live</span>
+        </div>
+        <div id="decision"><p class="empty">The agent is reading the market…</p></div>
+      </section>
+
+      <section class="card" aria-labelledby="journal-h">
+        <div class="card-head">
+          <h2 id="journal-h">Decision journal</h2>
+          <span class="card-sub">every cycle, with the numbers it used</span>
+        </div>
+        <ol id="journal" class="journal"></ol>
+      </section>
+    </div>
+
+    <aside class="col-side">
+      <section class="card card-ledger" aria-labelledby="ledger-h">
+        <div class="card-head">
+          <h2 id="ledger-h">Data budget</h2>
+          <span class="card-sub">$0.10 a day, rationed</span>
+        </div>
+        <div id="budget"></div>
+        <h3 class="mini-h">The ledger</h3>
+        <ol id="ledger" class="ledger"></ol>
+      </section>
+
+      <section class="card" aria-labelledby="book-h">
+        <div class="card-head">
+          <h2 id="book-h">Paper book</h2>
+          <span class="card-sub">$10,000 of pretend money</span>
+        </div>
+        <div id="book"></div>
+      </section>
+
+      <section class="card" aria-labelledby="grades-h">
+        <div class="card-head">
+          <h2 id="grades-h">Track record</h2>
+          <span class="card-sub">graded against real prices</span>
+        </div>
+        <div id="grades"></div>
+      </section>
+    </aside>
+  </div>
+
+  <section class="card" aria-labelledby="universe-h">
+    <div class="card-head">
+      <h2 id="universe-h">What the agent saw</h2>
+      <span id="universe-sub" class="card-sub">Solana trending + new pools, one frugal look</span>
+    </div>
+    <div class="table-wrap">
+      <table id="universe" class="universe">
+        <thead><tr>
+          <th scope="col">Pool</th><th scope="col">Score</th><th scope="col">Liquidity</th>
+          <th scope="col">24h vol / depth</th><th scope="col">Traders</th>
+          <th scope="col">1h · 6h · 24h</th><th scope="col">Verdict</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="fineprint" id="universe-note"></p>
+  </section>
+
+  <section class="how" aria-labelledby="how-h">
+    <h2 id="how-h">How the miser thinks</h2>
+    <div class="how-grid">
+      <article>
+        <span class="step">1 · Observe</span>
+        <h3>Two calls, whole market</h3>
+        <p>One GeckoTerminal trending-pools call and one new-pools call carry liquidity,
+        multi-window volume, buys, sells and unique traders for every Solana pool that
+        matters. CoinGecko <code>/global</code>, <code>/search/trending</code> and the SOL
+        price set the regime. At most four calls per host per minute, cached, with the
+        age of the data on screen.</p>
+      </article>
+      <article>
+        <span class="step">2 · Refuse</span>
+        <h3>Kill-switches before scores</h3>
+        <p>Thin liquidity, newborn pools, 24-hour volume twenty times the pool's entire
+        depth, crowds too small to be a crowd, falling knives. Refusals are written down
+        with the offending number and graded later like everything else.</p>
+      </article>
+      <article>
+        <span class="step">3 · Price the doubt</span>
+        <h3>Is this fact worth $0.005?</h3>
+        <p>Clear cases get no paid data — certainty is not information. On the decision
+        line, the agent multiplies position size by uncertainty, by what the free record
+        fails to settle, and by stated error assumptions, then compares that expected
+        value with the live x402 quote, scaled by how scarce today's remaining calls are.</p>
+      </article>
+      <article>
+        <span class="step">4 · Act &amp; confess</span>
+        <h3>Paper positions, real grading</h3>
+        <p>Size is capped at 0.3% of pool liquidity, stops and liquidity-collapse exits are
+        mechanical, and a borderline pool whose paid fact never arrived does not get the
+        benefit of the doubt. Next cycle, every earlier call is marked against the real
+        price and against simply holding SOL.</p>
+      </article>
+    </div>
+
+    <div class="mcp">
+      <div>
+        <h3>Bring your own agent</h3>
+        <p>The same data is available to any MCP client through CoinGecko's official
+        keyless MCP server. Paste this into your agent's config and it can audit
+        Gecko Miser's homework:</p>
+      </div>
+      <pre id="mcp-config"><code>{
+  "mcpServers": {
+    "coingecko": { "url": "https://mcp.api.coingecko.com/mcp" }
+  }
+}</code></pre>
+      <button id="btn-copy-mcp" type="button" class="btn">Copy config</button>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <p class="attribution">
+    Data by <a href="https://www.coingecko.com/en/api" rel="noopener">CoinGecko API</a> ·
+    onchain pool data via <a href="https://www.geckoterminal.com" rel="noopener">GeckoTerminal</a> ·
+    paid-fact quotes via CoinGecko x402 (experimental)
+  </p>
+  <p>
+    Paper portfolio. Dry-run payments. No wallet, no orders, no financial advice —
+    a demonstration of an agent that can account for its own data spend.
+    <button id="btn-reset" type="button" class="linklike">Reset the paper book</button>
+  </p>
+</footer>
+
+<dialog id="key-dialog" aria-labelledby="key-h">
+  <form method="dialog" id="key-form">
+    <h2 id="key-h">Your CoinGecko key, your browser</h2>
+    <p>
+      Gecko Miser runs fully without a key. If you paste your own Demo or
+      Pro/Analyst key, CoinGecko calls use your allowance instead of the keyless
+      pool. The key is stored only in this browser's localStorage and sent only
+      to CoinGecko, in its auth header. Never paste a key into a site you do not
+      trust — this one is static and open source, so you can check.
+    </p>
+    <label>Plan
+      <select id="key-plan">
+        <option value="demo">Demo (free)</option>
+        <option value="pro">Pro / Analyst</option>
+      </select>
+    </label>
+    <label>API key
+      <input id="key-input" type="password" autocomplete="off" spellcheck="false"
+             placeholder="CG-…">
+    </label>
+    <div class="dialog-actions">
+      <button type="button" id="btn-key-clear" class="btn">Remove key</button>
+      <button type="submit" class="btn btn-primary">Save in this browser</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="js/engine.js"></script>
+<script src="js/api.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
